@@ -17,17 +17,21 @@ BuildRequires:  make
 BuildRequires:  systemd-rpm-macros
 BuildRequires:  sed
 BuildRequires:  coreutils
+
 Provides:       tcp-brutal-dkms = %{version}-%{release}
 Obsoletes:      tcp-brutal-dkms < %{version}-%{release}
+
 Requires:       dkms
 Requires:       kernel-devel >= 5.10
 Requires:       gcc
 Requires:       make
 Requires:       elfutils-libelf-devel
 Requires:       kmod
+
 Requires(post): dkms
 Requires(preun): dkms
 Requires(posttrans): dkms
+Requires(posttrans): kmod
 
 %description
 TCP Brutal is a Linux TCP congestion control algorithm supporting application
@@ -50,7 +54,6 @@ routes selecting TCP Brutal and can list, add, delete or flush rules.
 The TCP Brutal 2.x kernel module must be loaded to use these commands.
 The utility does not install, update, load or rebuild the kernel module.
 
-
 %prep
 %autosetup -n %{upstream_name}-%{version}
 
@@ -69,9 +72,7 @@ install -d %{buildroot}%{_modulesloaddir}
 printf 'brutal\n' > %{buildroot}%{_modulesloaddir}/tcp-brutal.conf
 
 %post
-if ! dkms add -m '%{upstream_name}' -v '%{dkms_version}' --rpm_safe_upgrade; then
-    echo 'Warning: TCP Brutal DKMS registration failed; inspect dkms status.' >&2
-fi
+dkms add -m '%{upstream_name}' -v '%{dkms_version}' --rpm_safe_upgrade || exit 1
 
 %preun
 if ! dkms remove -m '%{upstream_name}' -v '%{dkms_version}' --all --rpm_safe_upgrade; then
@@ -86,6 +87,12 @@ for module_dir in /usr/lib/modules/*; do
         echo "Warning: TCP Brutal DKMS build/install failed for $kernel." >&2
     fi
 done
+
+if ! modprobe brutal; then
+    echo 'Error: TCP Brutal failed to load; check DKMS status or reboot.' >&2
+    exit 1
+fi
+
 exit 0
 
 %files
@@ -100,5 +107,5 @@ exit 0
 %{_bindir}/brutalctl
 
 %changelog
-* Tue Nov 24 2026 TCP Brutal RPM maintainers <packaging@example.invalid> - 2.0.1-1
+* Sun Dec 06 2026 TCP Brutal RPM maintainers <packaging@example.invalid> - 2.0.2-1
 - Update TCP Brutal.
