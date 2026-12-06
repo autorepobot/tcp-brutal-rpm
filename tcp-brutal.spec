@@ -1,7 +1,7 @@
 %global upstream_name tcp-brutal
 
 Name:           tcp-brutal
-Version:        2.0.1
+Version:        2.0.2
 Release:        1%{?dist}
 %global dkms_version %{version}.%{release}
 %global dkms_src %{_usrsrc}/%{upstream_name}-%{dkms_version}
